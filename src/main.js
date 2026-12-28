@@ -31,6 +31,8 @@ function applyTheme(theme) {
 
 applyTheme(readTheme());
 
+if (navigator.connection?.saveData) document.querySelector('.bg-media video')?.remove();
+
 function makeParticles() {
   if (!headline || reducedMotion.matches) return;
 

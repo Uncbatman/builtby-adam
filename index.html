@@ -382,7 +382,14 @@ footer{border-top:1px solid var(--line);padding:2rem 0;color:var(--muted);font-s
 @media (hover:none){.depth .spotlight{display:none}}
 .mtn-back{fill:#2A2D36}.mtn-front{fill:#14161B}
 :root[data-theme="light"] .mtn-back{fill:#DDE3E8}:root[data-theme="light"] .mtn-front{fill:#C9D2D9}
-.theme-tools{display:flex;align-items:center;gap:.65rem}
+.theme-tools{display:flex;align-items:center;gap:.65rem;margin-right:0}
+.bg-media{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:var(--bg) url("/particles-poster.jpg") center/cover no-repeat}
+.bg-media video{width:100%;height:100%;object-fit:cover;opacity:.6}
+.bg-media::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(31,33,39,.35),rgba(31,33,39,.55))}
+:root[data-theme="light"] .bg-media{background-color:var(--bg)}
+:root[data-theme="light"] .bg-media video{filter:invert(1);mix-blend-mode:multiply;opacity:.1}
+:root[data-theme="light"] .bg-media::after{background:rgba(242,244,246,.35)}
+@media(prefers-reduced-motion:reduce){.bg-media video{display:none}}
 .chat-fab{position:fixed;right:max(1rem,env(safe-area-inset-right,0px));bottom:max(1rem,env(safe-area-inset-bottom,0px));z-index:30;min-height:48px;padding:.8rem 1.35rem;box-shadow:0 12px 30px -10px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
 @media(max-width:560px){.chat-fab{padding:.7rem 1.1rem;font-size:.95rem}}
 .theme-toggle{display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:var(--in);color:var(--ink);cursor:pointer;transition:background .25s ease,border-color .25s ease,transform .25s ease;z-index:31}
@@ -404,6 +411,7 @@ footer{border-top:1px solid var(--line);padding:2rem 0;color:var(--muted);font-s
 </head>
 <body>
 <div id="scroll-progress" aria-hidden="true"></div>
+<div class="bg-media" aria-hidden="true"><video autoplay muted loop playsinline preload="auto" poster="/particles-poster.jpg"><source src="/particles.mp4" type="video/mp4"></video></div>
 <div class="depth" aria-hidden="true">
   <div class="spotlight"></div>
   <svg class="depth-mountain back" viewBox="0 0 1200 260" preserveAspectRatio="none"><path d="M0 260V170L110 140 200 165 330 110 430 140 580 70 700 120 820 60 920 20 1010 70 1100 55 1200 110V260Z"/></svg>
