@@ -33,8 +33,48 @@ applyTheme(readTheme());
 
 if (navigator.connection?.saveData) document.querySelector('.bg-media video')?.remove();
 
+const bgVideos = {
+  dark: document.querySelector('.bg-media video.dark'),
+  light: document.querySelector('.bg-media video.light'),
+};
+const lowData = Boolean(navigator.connection?.saveData) || reducedMotion.matches;
+
+function syncVideos(theme) {
+  if (lowData) return;
+  Object.entries(bgVideos).forEach(([name, video]) => {
+    if (!video) return;
+    if (name !== theme) {
+      video.pause();
+      return;
+    }
+    if (!video.src) {
+      video.src = video.dataset.src;
+      video.load();
+    }
+    video.defaultPlaybackRate = 0.7;
+    video.playbackRate = 0.7;
+    video.play().then(() => video.classList.add('is-playing')).catch(() => {});
+  });
+}
+
+syncVideos(root.dataset.theme);
+const warmOther = () => {
+  const other = root.dataset.theme === 'light' ? bgVideos.dark : bgVideos.light;
+  if (other && !other.src && !lowData) {
+    other.src = other.dataset.src;
+    other.preload = 'auto';
+    other.load();
+  }
+};
+if ('requestIdleCallback' in window) requestIdleCallback(() => setTimeout(warmOther, 3000), { timeout: 8000 });
+else setTimeout(warmOther, 4000);
+new MutationObserver(() => syncVideos(root.dataset.theme)).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+
 function makeParticles() {
-  if (!headline || reducedMotion.matches) return;
+  if (!headline || reducedMotion.matches) {
+    root.classList.remove('js-particles');
+    return;
+  }
 
   const spans = [...headline.querySelectorAll(':scope > span')];
   const canvas = document.createElement('canvas');
@@ -44,10 +84,14 @@ function makeParticles() {
   const ctx = canvas.getContext('2d', { alpha: true });
   if (!ctx) {
     canvas.remove();
+    root.classList.remove('js-particles');
     return;
   }
 
   let particles = [];
+  let startTime = null;
+  let lastWidth = window.innerWidth;
+  let colors = { accent: '#f06d0c', ink: '#fff' };
   let frame = 0;
   let finished = false;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -76,69 +120,100 @@ function makeParticles() {
 
     const image = maskCtx.getImageData(0, 0, mask.width, mask.height).data;
     const step = Math.max(2, Math.round(2 * dpr));
+    const accent = getComputedStyle(root).getPropertyValue('--green').trim() || '#f06d0c';
+    const ink = getComputedStyle(root).getPropertyValue('--ink').trim() || '#fff';
+    const middle = bounds.width / 2;
     particles = [];
     for (let y = 0; y < mask.height; y += step) {
       for (let x = 0; x < mask.width; x += step) {
         if (image[(y * mask.width + x) * 4 + 3] < 80) continue;
-        const angle = Math.atan2(y - mask.height / 2, x - mask.width / 2);
-        const spread = 22 + ((x * 17 + y * 31) % 46);
+        const px = x / dpr;
+        const py = y / dpr;
+        const seedA = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+        const seedB = Math.sin(x * 39.346 + y * 11.135) * 24634.6345;
+        const ra = seedA - Math.floor(seedA);
+        const rb = seedB - Math.floor(seedB);
+        const angle = ra * Math.PI * 2;
+        const spread = 40 + rb * 90;
         particles.push({
-          x: x / dpr,
-          y: y / dpr,
-          dx: Math.cos(angle) * spread + Math.sin(x * 0.17) * 18,
-          dy: Math.sin(angle) * spread + Math.cos(y * 0.13) * 18,
-          radius: 0.8 + ((x + y) % 3) * 0.2,
+          x: px,
+          y: py,
+          dx: Math.cos(angle) * spread,
+          dy: Math.sin(angle) * spread - 20,
+          radius: 0.7 + rb * 0.7,
+          delay: Math.min(0.4, (px / bounds.width) * 0.3 + ra * 0.1),
+          accent: px > middle,
         });
       }
     }
-    if (!particles.length) return;
-    headline.classList.add('particle-ready');
-    paint(0);
-    if (!finished) {
-      const started = performance.now();
-      const duration = 1750;
-      const animate = (now) => {
-        const t = Math.min(1, (now - started) / duration);
-        const scatter = Math.sin(Math.PI * t) ** 1.15;
-        paint(scatter);
-        if (t < 1) frame = requestAnimationFrame(animate);
-        else {
-          finished = true;
-          headline.classList.remove('particle-ready');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
-        }
-      };
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(animate);
-    } else {
-      headline.classList.remove('particle-ready');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    colors = { accent, ink };
+    if (!particles.length) {
+      root.classList.remove('js-particles');
+      return;
     }
+    canvas.style.opacity = '1';
+    headline.classList.add('particle-ready');
+    if (finished) {
+      showText();
+      return;
+    }
+    const started = startTime ?? (startTime = performance.now());
+    const duration = 2200;
+    paint(1, Math.min(1, (performance.now() - started) / duration));
+    const animate = (now) => {
+      const t = Math.min(1, (now - started) / duration);
+      paint(1 - t, t);
+      if (t < 1) frame = requestAnimationFrame(animate);
+      else {
+        finished = true;
+        showText();
+      }
+    };
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(animate);
   }
 
-  function paint(scatter) {
-    const bounds = headline.getBoundingClientRect();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.scale(dpr, dpr);
-    particles.forEach((particle) => {
-      const middle = bounds.width / 2;
-      const isAdam = particle.x > middle;
-      const accent = getComputedStyle(root).getPropertyValue('--green').trim() || '#f06d0c';
-      ctx.fillStyle = isAdam ? accent : getComputedStyle(root).getPropertyValue('--ink').trim();
-      ctx.globalAlpha = 0.76 + (1 - scatter) * 0.24;
+  function showText() {
+    // Fade the real text in while the particle layer fades out, so there is no pop.
+    headline.classList.remove('particle-ready');
+    canvas.style.opacity = '0';
+    window.setTimeout(() => ctx.clearRect(0, 0, canvas.width, canvas.height), 450);
+  }
+
+  const easeOutCubic = (v) => 1 - (1 - v) ** 3;
+
+  function paint(_unused, t) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+    [false, true].forEach((isAccent) => {
+      ctx.fillStyle = isAccent ? colors.accent : colors.ink;
       ctx.beginPath();
-      ctx.arc(particle.x + particle.dx * scatter, particle.y + particle.dy * scatter, particle.radius, 0, Math.PI * 2);
+      for (const p of particles) {
+        if (p.accent !== isAccent) continue;
+        const local = Math.min(1, Math.max(0, (t - p.delay) / (1 - 0.4)));
+        const scatter = 1 - easeOutCubic(local);
+        const r = p.radius;
+        const cx = p.x + p.dx * scatter;
+        const cy = p.y + p.dy * scatter;
+        ctx.moveTo(cx + r, cy);
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      }
+      ctx.globalAlpha = 0.9;
       ctx.fill();
     });
-    ctx.restore();
+    ctx.globalAlpha = 1;
   }
 
   document.fonts.ready.then(buildParticles);
+  let resizeTimer = 0;
   window.addEventListener('resize', () => {
-    cancelAnimationFrame(frame);
-    finished = true;
-    buildParticles();
+    if (window.innerWidth === lastWidth) return;
+    lastWidth = window.innerWidth;
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      cancelAnimationFrame(frame);
+      buildParticles();
+    }, 150);
   }, { passive: true });
   reducedMotion.addEventListener('change', () => {
     if (reducedMotion.matches) {
@@ -150,6 +225,10 @@ function makeParticles() {
 }
 
 makeParticles();
+// Safety net: never leave the headline hidden if the particle layer could not start.
+window.setTimeout(() => {
+  if (!headline?.classList.contains('particle-ready')) root.classList.remove('js-particles');
+}, 3500);
 
 function inkPolygon(x, y, radius, phase) {
   const points = [];
