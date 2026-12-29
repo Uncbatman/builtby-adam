@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://growth-solutions-indol.vercel.app/sitemap.xml
+Sitemap: https://builtbyadam.co.ke/sitemap.xml

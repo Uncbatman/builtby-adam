@@ -14,6 +14,6 @@
 - Customers enquire through WhatsApp from the website
 
 ## Pages
-- Home: https://growth-solutions-indol.vercel.app/
-- Pricing: https://growth-solutions-indol.vercel.app/#pricing
-- Contact: https://growth-solutions-indol.vercel.app/#contact
+- Home: https://builtbyadam.co.ke/
+- Pricing: https://builtbyadam.co.ke/#pricing
+- Contact: https://builtbyadam.co.ke/#contact
