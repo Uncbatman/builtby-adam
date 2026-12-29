@@ -1,4 +1,7 @@
 import './tailwind.css';
+import { inject } from '@vercel/analytics';
+
+inject();
 
 const root = document.documentElement;
 const themeButton = document.querySelector('#theme-toggle');
